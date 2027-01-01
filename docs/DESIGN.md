@@ -21,7 +21,7 @@ It is clear the Red-Black trees make use of waaaay less memory that AVL trees wh
 
 Let's for now imagine that our heap is 48 bytes long and is completely free. Let's also assume we are in a 32-bit architecture (this is just for the sake of fixing the size of the data types we'll be using).
 
-We have in our hands a big block of continguous memory. When the user asks us for X amout of bytes (say, 12), we can give them a **block of memory** of that size (out of the free space we have available, give them a small section that is 12 bytes long).
+We have in our hands a big block of contiguous memory. When the user asks us for X amount of bytes (say, 12), we can give them a **block of memory** of that size (out of the free space we have available, give them a small section that is 12 bytes long).
 
 Heap before (this is an oversimplification -- keep reading):
 ```
@@ -36,7 +36,7 @@ Heap after (this is an oversimplification -- keep reading):
 +----------------------------------------+
 ```
 
-This is completely fine... if you're only trying to perform a single allocation throughout the programs lifetime, because the moment a second allocation mcomes, we get in trouble: Suppose the user now asks us to allocate 24 bytes. How could we tell where this soon-to-be-given block should start? Notice that for us, it is very clear: it should start in the 13th byte, but remember: we haven't stored any information related to any previous allocation, so the program doesn't know this.
+This is completely fine... if you're only trying to perform a single allocation throughout the program's lifetime, because the moment a second allocation comes, we get in trouble: Suppose the user now asks us to allocate 24 bytes. How could we tell where this soon-to-be-given block should start? Notice that for us, it is very clear: it should start in the 13th byte, but remember: we haven't stored any information related to any previous allocation, so the program doesn't know this.
 
 #### Our first pieces of metadata
 
@@ -98,7 +98,7 @@ Now imagine the user calls `nfree(A)`. What should happen? You may think that we
 +--------------------------------------------------+
 ```
 
-We now call `nalloc(30)` and we see it returns with an error: `Not enough memory`... why? There's clearly enough memory: 12 + 26 = 38, so we can definitely accomodate 30 bytes, no?
+We now call `nalloc(30)` and we see it returns with an error: `Not enough memory`... why? There's clearly enough memory: 12 + 26 = 38, so we can definitely accommodate 30 bytes, no?
 
 Well... think of things from the perspective of `nalloc`: the program sees two blocks, one free of size 12, and another one that's also free of size 26... there is no block of size +30 that's free.
 
@@ -174,7 +174,7 @@ Great! This design, in fact, is enough to implement a simple memory allocator: w
 
 #### Speed. I am speed. One winner, 42 losers. I eat losers for breakfast.
 
-Nonetheless, notice that this approach involves an `O(n)` search, where `n` is the number of blocks curently in our heap. We want something better and faster, and this is where the first section ("How did we end up with red-black trees?") comes into play: we can use a red-black tree to speed-up the search process. We thus can think of a given block of memory as our node in our red-black tree, and whenever we want to satisfy a request, we can travel down the red-black tree until we find the ideal block.
+Nonetheless, notice that this approach involves an `O(n)` search, where `n` is the number of blocks currently in our heap. We want something better and faster, and this is where the first section ("How did we end up with red-black trees?") comes into play: we can use a red-black tree to speed-up the search process. We thus can think of a given block of memory as our node in our red-black tree, and whenever we want to satisfy a request, we can travel down the red-black tree until we find the ideal block.
 
 Now, that's beautiful and all, but there's something we need to worry about: every red-black tree node needs to store some information (left child, right child, parent, and color)... where do we put that information?
 
@@ -207,7 +207,7 @@ One of the first things we can easily notice is that there are some fields for w
 
 One of the requirements of our memory allocator is for it to return pointers that are aligned to a given value, which is usually 16 bytes (to make SIMD easier). This is a behavior also replicated by `malloc`, which returns pointers aligned to a given value (usually 8 bytes for 32-bit and 16 for 64-bit). In this example, let's assume we need to return 4-byte aligned pointers (everything we say will also apply to 8, 16, 32, etc., as you'll see).
 
-Now that we have clarified this, notice that this restriction actually gives us a key insight: the size of a block must be a multiple of 4, otherwise, the next block will start at a non 4-byte aligned address. Because of being a multiple of 4, we know that the two least significant bits of a block's size field will be 0s, and thus, we can store `is_free` in the least significant bit! Applying the same logic allows us to store `color` in the least significant bit opf `parent`.
+Now that we have clarified this, notice that this restriction actually gives us a key insight: the size of a block must be a multiple of 4, otherwise, the next block will start at a non 4-byte aligned address. Because of being a multiple of 4, we know that the two least significant bits of a block's size field will be 0s, and thus, we can store `is_free` in the least significant bit! Applying the same logic allows us to store `color` in the least significant bit of `parent`.
 
 ```
 MEMORY BLOCK DESIGN (ASSUMING 32-bit ARCH.)
@@ -222,7 +222,7 @@ Yay! We've decreased the metadata size by 2 bytes, *which, I know, is a very sma
 
 ##### Do we really need all of this?
 
-There are some metadata fields we brushed over: those related to the red-black tree. Remember that we need them to keep track of this block's node in the red-black tree that is storing all of our free blocks... and that is the key word: *free*. Notice that when a block is given to the user, we remove it from our red-black tree, and thus, that metadata is no longer useful or begin used -- thus, when giving the block back to the user, we can allow the user to override these metadata fields. This means that the metadata of a free block will differ from that of an allocated block, and thus we list both here:
+There are some metadata fields we brushed over: those related to the red-black tree. Remember that we need them to keep track of this block's node in the red-black tree that is storing all of our free blocks... and that is the key word: *free*. Notice that when a block is given to the user, we remove it from our red-black tree, and thus, that metadata is no longer useful or being used -- thus, when giving the block back to the user, we can allow the user to override these metadata fields. This means that the metadata of a free block will differ from that of an allocated block, and thus we list both here:
 
 ```
 IN-USE MEMORY BLOCK DESIGN (ASSUMING 32-bit ARCH.)
@@ -284,7 +284,7 @@ METADATA SIZE: 20 Bytes
 
 Life would be wonderful if we could just get rid of that last byte in an in-use block that is being used to store whether or not the block is free. You may think we could make it occupy a single bit, and although it is possible, it's just annoying, plus we cannot give to the user spare bits (as mentioned before) -- anything we give to the user needs to be in terms of bytes (so those 31 bits would still be there -- just occupying space and doing nothing).
 
-This is where the last optimization comes into play: how about, in the header, instead of storing `IS_FREE` (which tells us whether or not the current block is free) we store `IS_PREV_FREE` which tells us whether or not the *previous* block is free -- this way, whenever we need to check if we can merge with the left block whenever we get freed, we can just look at out own header, without relying on the previous block's footer at all. We can still know whether or not a given block is free just by getting to its right block (which we've already established can be done solely with the information from the current block's header) and checking the right block's `IS_PREV_FREE`.
+This is where the last optimization comes into play: how about, in the header, instead of storing `IS_FREE` (which tells us whether or not the current block is free) we store `IS_PREV_FREE` which tells us whether or not the *previous* block is free -- this way, whenever we need to check if we can merge with the left block whenever we get freed, we can just look at our own header, without relying on the previous block's footer at all. We can still know whether or not a given block is free just by getting to its right block (which we've already established can be done solely with the information from the current block's header) and checking the right block's `IS_PREV_FREE`.
 
 This, dear reader, is what allows us to have this beautiful, final memory block design:
 
@@ -309,7 +309,7 @@ METADATA SIZE: 20 Bytes
 
 > If you are wondering "Who stores the prev_free of the last block?"... Easy! the first block!
 
-That's it! we've done it! We transitioned from 22 bytes to 4 bytes! ISN'T THAT AMAIZING!??!?
+That's it! we've done it! We transitioned from 22 bytes to 4 bytes! ISN'T THAT AMAZING!??!?
 
 ### Conclusion
 
